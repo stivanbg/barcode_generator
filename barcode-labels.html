@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Barcode Sheet — Code 128 page labels</title>
+<title>Barcode Sheet — Code 128 labels &amp; barcode grids</title>
 <style>
   :root {
     /* ── tokens ─────────────────────────────────────────────── */
@@ -250,12 +250,19 @@
       </div>
       <textarea id="serials" spellcheck="false" wrap="off"
         placeholder="BL01&#10;BL02&#10;BL03"></textarea>
-      <p class="hint">One value per line — duplicates are always removed. A <kbd>Tab</kbd> after the value adds a caption above it.</p>
+      <p class="hint">One value per line — duplicates are always removed. A <kbd>Tab</kbd> after the value adds a caption above it (label layout only).</p>
       <div class="status" id="status" aria-live="polite"></div>
     </section>
 
     <fieldset data-od-id="sheet-options">
       <legend>Sheet</legend>
+      <div class="row">
+        <label for="layout">Layout</label>
+        <select id="layout">
+          <option value="label" selected>Label · one per page</option>
+          <option value="grid">Barcode grid · max density</option>
+        </select>
+      </div>
       <div class="row">
         <label for="paper">Paper</label>
         <select id="paper">
@@ -273,6 +280,15 @@
         <label for="title">Sheet title</label>
         <input type="text" id="title" placeholder="printed on every page" maxlength="80">
       </div>
+    </fieldset>
+
+    <fieldset data-od-id="grid-options" id="gridOptions" hidden>
+      <legend>Grid</legend>
+      <div class="row">
+        <label for="gap">Cell gap <span class="unit">mm</span></label>
+        <input type="number" id="gap" min="1" max="12" step="1" value="3">
+      </div>
+      <p class="hint">Barcode-only packing: no text, cells tiled columns × rows to the sheet edge. Captions are ignored here.</p>
     </fieldset>
 
     <fieldset data-od-id="label-options">
@@ -305,8 +321,8 @@
             <rect x="49" width="2" height="26"/><rect x="53" width="1" height="26"/>
           </g>
         </svg>
-        <p class="lead">Paste values on the left — each gets its own page.</p>
-        <p>The value is sized to the full paper width; the barcode sits underneath, sized to scan from a distance.</p>
+        <p class="lead">Paste values on the left, pick a layout, then print.</p>
+        <p>Label layout — one value per page, sized to scan from a distance. Barcode-grid layout — bare barcodes tiled columns × rows, as many per sheet as fit.</p>
       </div>
     </div>
     <p class="print-tip">In the print dialog: margins <strong>None</strong> · scale <strong>100%</strong> · headers and footers <strong>off</strong>.</p>
@@ -501,6 +517,7 @@ function encodeCode128(text) {
     serials: $('serials'), status: $('status'), pages: $('pages'), empty: $('empty'),
     paper: $('paper'), margin: $('margin'), title: $('title'),
     barH: $('barH'), module: $('module'), copies: $('copies'),
+    layout: $('layout'), gap: $('gap'), gridOptions: $('gridOptions'),
     pageStyle: $('pageStyle'), sweep: $('sweep'), printBtn: $('printBtn'),
     sampleBtn: $('sampleBtn'), fontProbe: $('fontProbe'),
     stage: document.querySelector('.stage'),
@@ -521,7 +538,9 @@ function encodeCode128(text) {
     return {
       paperW: w, paperH: h,
       paperName: els.paper.options[els.paper.selectedIndex].text.replace('· ', ''),
+      layout: els.layout.value,
       margin: clamp(els.margin.value, 4, 25, 10),
+      gap: clamp(els.gap.value, 1, 12, 3),
       title: els.title.value.trim(),
       barH: clamp(els.barH.value, 6, 40, 18),
       module: clamp(els.module.value, 0.17, 2, 0.5),
@@ -602,46 +621,82 @@ function encodeCode128(text) {
     }
     els.empty.style.display = 'none';
 
-    // ── geometry: one label per page, text sized to full width ─
+    // ── geometry ─────────────────────────────────────────────────
     const contentW = o.paperW - 2 * o.margin;
     const contentH = o.paperH - 2 * o.margin;
-    const titleBlock = o.title ? 10 : 0;                 // mm reserved above the label
-    const capH = labels.some(l => l.caption) ? 10 : 0;   // mm reserved for a caption row
-    const labelH = capH + o.barH + 20;                   // caption + barcode + gaps
-    const availTextH = Math.max(8, contentH - titleBlock - labelH) * 0.9; // mm
-    const contentWpx = contentW * PX_PER_MM;
-
+    const titleBlock = o.title ? 10 : 0;                 // mm reserved above the sheet content
     let narrowed = 0, clipped = 0;
     const pageHTML = [];
-    for (const l of labels) {
-      // serial text: fit the whole paper width, clamped by the height budget
-      let fsPx = contentWpx / textPerPx(l.serial);
-      fsPx = Math.min(fsPx, availTextH * PX_PER_MM);
-      // barcode: requested module width, auto-narrowed to fit if needed
-      let eff = Math.min(o.module, (contentW - 4) / (l.modules + 20)); // +20: quiet zone
-      if (eff < o.module) narrowed++;
-      if (eff < 0.17) { eff = 0.17; clipped++; }
-      pageHTML.push('<div class="page" style="padding:' + o.margin + 'mm;width:' + o.paperW + 'mm;height:' + o.paperH + 'mm">' +
-        (o.title ? '<h2 class="page-title">' + esc(o.title) + '</h2>' : '') +
-        '<div class="label">' +
-        (l.caption ? '<div class="l-caption">' + esc(l.caption) + '</div>' : '') +
-        '<div class="l-text" style="font-size:' + fsPx.toFixed(1) + 'px">' + esc(l.serial) + '</div>' +
-        barcodeSVG(l, eff, o.barH) +
-        '</div></div>');
-    }
-    [...els.pages.querySelectorAll('.page')].forEach(n => n.remove());
-    els.empty.insertAdjacentHTML('afterend', pageHTML.join(''));
-
     const bits = [];
     bits.push(unique + ' value' + (unique === 1 ? '' : 's'));
     if (dupes) bits.push(dupes + ' duplicate' + (dupes === 1 ? '' : 's') + ' removed');
-    bits.push(labels.length + ' label' + (labels.length === 1 ? '' : 's') +
-      (o.copies > 1 ? ' (×' + o.copies + ')' : ''));
-    bits.push(labels.length + ' page' + (labels.length === 1 ? '' : 's') + ' · 1 per page');
+
+    if (o.layout === 'grid') {
+      // ── barcode-grid: bare barcodes in uniform cells, packed to the edge ──
+      // No text at all — cells are as wide as the longest barcode (including
+      // its ISO quiet zones) and as tall as the bars, tiled columns × rows.
+      const availH = Math.max(o.barH, contentH - titleBlock - 0.4);
+      const maxModules = labels.reduce((m, l) => Math.max(m, l.modules), 0);
+      // one shared module width for every cell; narrowed only if the widest
+      // barcode cannot span the printable width as requested (+20: quiet zone)
+      let eff = Math.min(o.module, contentW / (maxModules + 20));
+      if (eff < 0.17) eff = 0.17;
+      if (eff < o.module) narrowed = labels.length;
+      const cellW = (maxModules + 20) * eff;
+      const fits = labels.filter(l => (l.modules + 20) * eff <= contentW + 0.01);
+      clipped = labels.length - fits.length;
+      const cols = Math.max(1, Math.floor((contentW + o.gap) / (cellW + o.gap)));
+      const rows = Math.max(1, Math.floor((availH + o.gap) / (o.barH + o.gap)));
+      const perPage = cols * rows;
+      for (let p = 0; p < fits.length; p += perPage) {
+        pageHTML.push('<div class="page" style="padding:' + o.margin + 'mm;width:' + o.paperW + 'mm;height:' + o.paperH + 'mm">' +
+          (o.title ? '<h2 class="page-title">' + esc(o.title) + '</h2>' : '') +
+          '<div style="display:grid;grid-template-columns:repeat(' + cols + ',' + cellW.toFixed(2) +
+          'mm);grid-auto-rows:' + o.barH + 'mm;gap:' + o.gap + 'mm;place-items:center">' +
+          fits.slice(p, p + perPage).map(l => barcodeSVG(l, eff, o.barH)).join('') +
+          '</div></div>');
+      }
+      bits.push(fits.length + ' barcode' + (fits.length === 1 ? '' : 's') +
+        (o.copies > 1 ? ' (×' + o.copies + ')' : ''));
+      bits.push(cols + ' cols × ' + rows + ' rows · ' + perPage + ' per page · ' +
+        Math.ceil(fits.length / perPage) + ' page' + (fits.length > perPage ? 's' : ''));
+    } else {
+      // ── label layout: one label per page, text sized to full width ─
+      const capH = labels.some(l => l.caption) ? 10 : 0;   // mm reserved for a caption row
+      const labelH = capH + o.barH + 20;                   // caption + barcode + gaps
+      const availTextH = Math.max(8, contentH - titleBlock - labelH) * 0.9; // mm
+      const contentWpx = contentW * PX_PER_MM;
+      for (const l of labels) {
+        // serial text: fit the whole paper width, clamped by the height budget
+        let fsPx = contentWpx / textPerPx(l.serial);
+        fsPx = Math.min(fsPx, availTextH * PX_PER_MM);
+        // barcode: requested module width, auto-narrowed to fit if needed
+        let eff = Math.min(o.module, (contentW - 4) / (l.modules + 20)); // +20: quiet zone
+        if (eff < o.module) narrowed++;
+        if (eff < 0.17) { eff = 0.17; clipped++; }
+        pageHTML.push('<div class="page" style="padding:' + o.margin + 'mm;width:' + o.paperW + 'mm;height:' + o.paperH + 'mm">' +
+          (o.title ? '<h2 class="page-title">' + esc(o.title) + '</h2>' : '') +
+          '<div class="label">' +
+          (l.caption ? '<div class="l-caption">' + esc(l.caption) + '</div>' : '') +
+          '<div class="l-text" style="font-size:' + fsPx.toFixed(1) + 'px">' + esc(l.serial) + '</div>' +
+          barcodeSVG(l, eff, o.barH) +
+          '</div></div>');
+      }
+      bits.push(labels.length + ' label' + (labels.length === 1 ? '' : 's') +
+        (o.copies > 1 ? ' (×' + o.copies + ')' : ''));
+      bits.push(labels.length + ' page' + (labels.length === 1 ? '' : 's') + ' · 1 per page');
+    }
+
+    [...els.pages.querySelectorAll('.page')].forEach(n => n.remove());
+    els.empty.insertAdjacentHTML('afterend', pageHTML.join(''));
     bits.push(o.paperName);
     let html = bits.join(' · ');
     if (narrowed) html += ' &nbsp;<span class="warnline">auto-narrowed: ' + narrowed + '</span>';
-    if (clipped) html += ' &nbsp;<span class="warnline">too long for one page: ' + clipped + '</span>';
+    if (clipped) html += ' &nbsp;<span class="warnline">' +
+      (o.layout === 'grid' ? 'too wide for one column' : 'too long for one page') + ': ' + clipped + '</span>';
+    if (o.layout === 'grid' && labels.some(l => l.caption)) {
+      html += ' &nbsp;<span class="warnline">captions ignored in grid mode</span>';
+    }
     if (errors.length) {
       html += '<ul>' + errors.slice(0, 5).map(e => '<li>' + esc(e) + '</li>').join('') +
         (errors.length > 5 ? '<li>+ ' + (errors.length - 5) + ' more…</li>' : '') + '</ul>';
@@ -661,7 +716,10 @@ function encodeCode128(text) {
     els.sweep.classList.add('run');
     schedule();
   });
-  for (const el of [els.paper, els.margin, els.title, els.barH, els.module, els.copies]) {
+  els.layout.addEventListener('change', () => {
+    els.gridOptions.hidden = els.layout.value !== 'grid';
+  });
+  for (const el of [els.paper, els.layout, els.gap, els.margin, els.title, els.barH, els.module, els.copies]) {
     el.addEventListener('input', schedule);
     el.addEventListener('change', schedule);
   }
