@@ -131,6 +131,10 @@
     font: 400 13px/1.3 var(--font-mono);
     padding: 6px 8px;
   }
+  .row > input[type="checkbox"] {
+    width: auto; justify-self: start; margin: 0;
+    accent-color: var(--accent);
+  }
 
   /* ── stage: the paper ─────────────────────────────────────── */
   .stage { position: relative; min-width: 0; }
@@ -266,8 +270,8 @@
       <div class="row">
         <label for="paper">Paper</label>
         <select id="paper">
-          <option value="210x297" selected>A4 · portrait</option>
-          <option value="297x210">A4 · landscape</option>
+          <option value="210x297">A4 · portrait</option>
+          <option value="297x210" selected>A4 · landscape</option>
           <option value="297x420">A3 · portrait</option>
           <option value="420x297">A3 · landscape</option>
         </select>
@@ -288,7 +292,11 @@
         <label for="gap">Cell gap <span class="unit">mm</span></label>
         <input type="number" id="gap" min="1" max="12" step="1" value="3">
       </div>
-      <p class="hint">Barcode-only packing: no text, cells tiled columns × rows to the sheet edge. Captions are ignored here.</p>
+      <div class="row">
+        <label for="gridText">Serial text</label>
+        <input type="checkbox" id="gridText">
+      </div>
+      <p class="hint">Cells tile columns × rows to the sheet edge; captions are ignored here. Tick <strong>Serial text</strong> to print each value under its barcode — cells then shade gray so every barcode + text pair stays together.</p>
     </fieldset>
 
     <fieldset data-od-id="label-options">
@@ -517,7 +525,7 @@ function encodeCode128(text) {
     serials: $('serials'), status: $('status'), pages: $('pages'), empty: $('empty'),
     paper: $('paper'), margin: $('margin'), title: $('title'),
     barH: $('barH'), module: $('module'), copies: $('copies'),
-    layout: $('layout'), gap: $('gap'), gridOptions: $('gridOptions'),
+    layout: $('layout'), gap: $('gap'), gridText: $('gridText'), gridOptions: $('gridOptions'),
     pageStyle: $('pageStyle'), sweep: $('sweep'), printBtn: $('printBtn'),
     sampleBtn: $('sampleBtn'), fontProbe: $('fontProbe'),
     stage: document.querySelector('.stage'),
@@ -541,6 +549,7 @@ function encodeCode128(text) {
       layout: els.layout.value,
       margin: clamp(els.margin.value, 4, 25, 10),
       gap: clamp(els.gap.value, 1, 12, 3),
+      gridText: els.gridText.checked,
       title: els.title.value.trim(),
       barH: clamp(els.barH.value, 6, 40, 18),
       module: clamp(els.module.value, 0.17, 2, 0.5),
@@ -597,6 +606,37 @@ function encodeCode128(text) {
       esc(label.serial) + '"><path d="' + d + '" fill="#000" transform="translate(' + quiet + ' 0)"/></svg>';
   }
 
+  // Grid cell for the barcode-grid layout. Barcode-only cells reuse the
+  // plain barcode SVG; with serial text on, the whole cell is ONE SVG —
+  // gray shading, a white window behind bars + quiet zones, the bars and
+  // the shrink-to-fit serial — because SVG rects print even when the
+  // "background graphics" option is off in the print dialog.
+  function gridCellSVG(label, eff, cellW, o) {
+    if (!o.gridText) return barcodeSVG(label, eff, o.barH);
+    const quiet = 10 * eff;                              // mm, ISO quiet zone
+    const barsW = label.modules * eff;                   // mm
+    const textH = 4;                                     // mm strip under the bars
+    const cellH = o.barH + textH;
+    // shrink-to-fit serial, measured with the app's real mono font probe;
+    // width_mm = textPerPx × font-size_mm (ratio is unit-independent)
+    const fsMM = Math.min(3.2, Math.max(1.6, (cellW - 3) / textPerPx(label.serial)));
+    const cw = cellW.toFixed(2), ch = cellH.toFixed(2);
+    let d = '', x = 0, isBar = true;
+    for (const chunk of label.widths) {
+      const w = Number(chunk);
+      if (isBar) d += 'M' + x + ' 0h' + w + 'v10h-' + w + 'z';
+      x += w; isBar = !isBar;
+    }
+    return '<svg width="' + cw + 'mm" height="' + ch + 'mm" viewBox="0 0 ' + cw + ' ' + ch + '"' +
+      ' role="img" aria-label="Code 128 barcode for ' + esc(label.serial) + '">' +
+      '<rect width="' + cw + '" height="' + ch + '" fill="#d6d2ca"/>' +
+      '<rect x="' + quiet.toFixed(2) + '" width="' + barsW.toFixed(2) + '" height="' + o.barH + '" fill="#fff"/>' +
+      '<path d="' + d + '" fill="#000" transform="translate(' + quiet.toFixed(2) + ' 0) scale(' + eff + ' ' + (o.barH / 10) + ')"/>' +
+      '<text x="' + (cellW / 2).toFixed(2) + '" y="' + (o.barH + 3.3).toFixed(2) + '" text-anchor="middle"' +
+      ' style="font-family:var(--font-mono)" font-size="' + fsMM.toFixed(2) + '" fill="#161410">' +
+      esc(label.serial) + '</text></svg>';
+  }
+
   function render() {
     const o = readOptions();
     // @page supplies the print margin, so each printed sheet must be the
@@ -632,10 +672,13 @@ function encodeCode128(text) {
     if (dupes) bits.push(dupes + ' duplicate' + (dupes === 1 ? '' : 's') + ' removed');
 
     if (o.layout === 'grid') {
-      // ── barcode-grid: bare barcodes in uniform cells, packed to the edge ──
-      // No text at all — cells are as wide as the longest barcode (including
-      // its ISO quiet zones) and as tall as the bars, tiled columns × rows.
-      const availH = Math.max(o.barH, contentH - titleBlock - 0.4);
+      // ── barcode-grid: uniform cells, packed to the edge ──
+      // Cells are as wide as the longest barcode (including its ISO quiet
+      // zones) and as tall as the bars — plus a 4 mm serial-text strip when
+      // the tick-box is on, which also shades every cell gray.
+      const textH = o.gridText ? 4 : 0;                    // mm strip under the bars
+      const cellH = o.barH + textH;
+      const availH = Math.max(cellH, contentH - titleBlock - 0.4);
       const maxModules = labels.reduce((m, l) => Math.max(m, l.modules), 0);
       // one shared module width for every cell; narrowed only if the widest
       // barcode cannot span the printable width as requested (+20: quiet zone)
@@ -646,20 +689,21 @@ function encodeCode128(text) {
       const fits = labels.filter(l => (l.modules + 20) * eff <= contentW + 0.01);
       clipped = labels.length - fits.length;
       const cols = Math.max(1, Math.floor((contentW + o.gap) / (cellW + o.gap)));
-      const rows = Math.max(1, Math.floor((availH + o.gap) / (o.barH + o.gap)));
+      const rows = Math.max(1, Math.floor((availH + o.gap) / (cellH + o.gap)));
       const perPage = cols * rows;
       for (let p = 0; p < fits.length; p += perPage) {
         pageHTML.push('<div class="page" style="padding:' + o.margin + 'mm;width:' + o.paperW + 'mm;height:' + o.paperH + 'mm">' +
           (o.title ? '<h2 class="page-title">' + esc(o.title) + '</h2>' : '') +
           '<div style="display:grid;grid-template-columns:repeat(' + cols + ',' + cellW.toFixed(2) +
-          'mm);grid-auto-rows:' + o.barH + 'mm;gap:' + o.gap + 'mm;place-items:center">' +
-          fits.slice(p, p + perPage).map(l => barcodeSVG(l, eff, o.barH)).join('') +
+          'mm);grid-auto-rows:' + cellH + 'mm;gap:' + o.gap + 'mm;place-items:center">' +
+          fits.slice(p, p + perPage).map(l => gridCellSVG(l, eff, cellW, o)).join('') +
           '</div></div>');
       }
       bits.push(fits.length + ' barcode' + (fits.length === 1 ? '' : 's') +
         (o.copies > 1 ? ' (×' + o.copies + ')' : ''));
       bits.push(cols + ' cols × ' + rows + ' rows · ' + perPage + ' per page · ' +
         Math.ceil(fits.length / perPage) + ' page' + (fits.length > perPage ? 's' : ''));
+      if (o.gridText) bits.push('serial text + shaded cells');
     } else {
       // ── label layout: one label per page, text sized to full width ─
       const capH = labels.some(l => l.caption) ? 10 : 0;   // mm reserved for a caption row
@@ -719,7 +763,7 @@ function encodeCode128(text) {
   els.layout.addEventListener('change', () => {
     els.gridOptions.hidden = els.layout.value !== 'grid';
   });
-  for (const el of [els.paper, els.layout, els.gap, els.margin, els.title, els.barH, els.module, els.copies]) {
+  for (const el of [els.paper, els.layout, els.gap, els.gridText, els.margin, els.title, els.barH, els.module, els.copies]) {
     el.addEventListener('input', schedule);
     el.addEventListener('change', schedule);
   }
