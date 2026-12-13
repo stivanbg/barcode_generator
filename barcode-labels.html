@@ -107,7 +107,14 @@
     border: 1px solid var(--border); border-bottom-width: 2px;
     border-radius: 3px; padding: 1px 4px; background: var(--paper);
   }
-  .status { margin-top: var(--sp-2); font: 400 12px/1.5 var(--font-mono); }
+  .status {
+    margin-top: var(--sp-2);
+    font: 400 12px/1.5 var(--font-mono);
+    /* reserved readout: fixed height so the option panels below stay put
+       while settings are played with — the summary and warnings reflow
+       inside; rare overflow (long error lists) scrolls, never shifts. */
+    height: 60px; overflow-y: auto; scrollbar-width: thin;
+  }
   .status .warnline { color: var(--warn); background: var(--warn-bg); border-radius: 3px; padding: 2px 6px; display: inline-block; }
   .status ul { margin: var(--sp-1) 0 0; padding-left: 18px; color: var(--warn); }
 
@@ -131,6 +138,13 @@
     font: 400 13px/1.3 var(--font-mono);
     padding: 6px 8px;
   }
+  /* grayed-out unavailable state (e.g. Cell gap while Spread to page is on) */
+  :is(select, input[type="number"], input[type="text"]):disabled {
+    background: var(--surface); color: var(--muted);
+    border-color: var(--border); opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .row:has(input:disabled) > label { color: var(--muted); opacity: 0.75; }
   .row > input[type="checkbox"] {
     width: auto; justify-self: start; margin: 0;
     accent-color: var(--accent);
@@ -200,11 +214,14 @@
     margin: var(--sp-2) auto 0; text-align: center;
     font-size: 13px; color: var(--muted); max-width: 65ch;
   }
+  .made-note {
+    margin: 3px 0 0; font-size: 11px; line-height: 1.3; color: var(--muted);
+  }
 
   /* ── print: only the paper ────────────────────────────────── */
   @media print {
     body { background: var(--paper); }
-    .masthead, .panel, .print-tip, .empty, .sweep { display: none !important; }
+    .masthead, .panel, .print-tip, .made-note, .empty, .sweep { display: none !important; }
     .workspace { display: block; padding: 0; gap: 0; }
     .stage { position: static; }
     .pages { display: block; }
@@ -234,6 +251,7 @@
   <div class="id-block">
     <p class="eyebrow">Code 128 · ISO/IEC 15417 · sets B/C auto</p>
     <h1>Barcode Sheet</h1>
+    <p class="made-note">Made by the Borehamwood Team</p>
   </div>
   <div class="spacer"></div>
   <button class="btn-print" id="printBtn" type="button">
@@ -270,8 +288,8 @@
       <div class="row">
         <label for="paper">Paper</label>
         <select id="paper">
-          <option value="210x297">A4 · portrait</option>
-          <option value="297x210" selected>A4 · landscape</option>
+          <option value="210x297" selected>A4 · portrait</option>
+          <option value="297x210">A4 · landscape</option>
           <option value="297x420">A3 · portrait</option>
           <option value="420x297">A3 · landscape</option>
         </select>
@@ -293,10 +311,14 @@
         <input type="number" id="gap" min="1" max="12" step="1" value="3">
       </div>
       <div class="row">
+        <label for="spread">Spread to page</label>
+        <input type="checkbox" id="spread">
+      </div>
+      <div class="row">
         <label for="gridText">Serial text</label>
         <input type="checkbox" id="gridText">
       </div>
-      <p class="hint">Cells tile columns × rows to the sheet edge; captions are ignored here. Tick <strong>Serial text</strong> to print each value under its barcode — cells then shade gray so every barcode + text pair stays together.</p>
+      <p class="hint">Cells tile columns × rows to the sheet edge; captions are ignored here. Tick <strong>Spread to page</strong> to keep the same columns × rows but push them apart, evenly spacing every barcode across the whole printable area. Tick <strong>Serial text</strong> to print each value under its barcode — cells then shade gray so every barcode + text pair stays together.</p>
     </fieldset>
 
     <fieldset data-od-id="label-options">
@@ -526,6 +548,7 @@ function encodeCode128(text) {
     paper: $('paper'), margin: $('margin'), title: $('title'),
     barH: $('barH'), module: $('module'), copies: $('copies'),
     layout: $('layout'), gap: $('gap'), gridText: $('gridText'), gridOptions: $('gridOptions'),
+    spread: $('spread'),
     pageStyle: $('pageStyle'), sweep: $('sweep'), printBtn: $('printBtn'),
     sampleBtn: $('sampleBtn'), fontProbe: $('fontProbe'),
     stage: document.querySelector('.stage'),
@@ -550,6 +573,7 @@ function encodeCode128(text) {
       margin: clamp(els.margin.value, 4, 25, 10),
       gap: clamp(els.gap.value, 1, 12, 3),
       gridText: els.gridText.checked,
+      spread: els.spread.checked,
       title: els.title.value.trim(),
       barH: clamp(els.barH.value, 6, 40, 18),
       module: clamp(els.module.value, 0.17, 2, 0.5),
@@ -691,18 +715,30 @@ function encodeCode128(text) {
       const cols = Math.max(1, Math.floor((contentW + o.gap) / (cellW + o.gap)));
       const rows = Math.max(1, Math.floor((availH + o.gap) / (cellH + o.gap)));
       const perPage = cols * rows;
+      // Track sizing is shared by both modes. Packed mode splits tracks with
+      // the fixed gap; spread mode keeps the same tracks and lets
+      // justify/align-content split the leftover space instead — the same
+      // density, but every row and column pushed apart evenly across the
+      // whole printable box (never tighter than the packed gap: the cols /
+      // rows floors above leave at least cols−1 / rows−1 gaps of headroom).
+      const tracks = 'display:grid;grid-template-columns:repeat(' + cols + ',' + cellW.toFixed(2) +
+        'mm);grid-auto-rows:' + cellH + 'mm;place-items:center';
+      const gridStyle = o.spread
+        ? tracks + ';width:' + contentW.toFixed(2) + 'mm;height:' + availH.toFixed(2) + 'mm' +
+          (cols > 1 ? ';justify-content:space-between' : ';justify-content:center') +
+          (rows > 1 ? ';align-content:space-between' : ';align-content:center')
+        : tracks + ';gap:' + o.gap + 'mm';
       for (let p = 0; p < fits.length; p += perPage) {
         pageHTML.push('<div class="page" style="padding:' + o.margin + 'mm;width:' + o.paperW + 'mm;height:' + o.paperH + 'mm">' +
           (o.title ? '<h2 class="page-title">' + esc(o.title) + '</h2>' : '') +
-          '<div style="display:grid;grid-template-columns:repeat(' + cols + ',' + cellW.toFixed(2) +
-          'mm);grid-auto-rows:' + cellH + 'mm;gap:' + o.gap + 'mm;place-items:center">' +
+          '<div style="' + gridStyle + '">' +
           fits.slice(p, p + perPage).map(l => gridCellSVG(l, eff, cellW, o)).join('') +
           '</div></div>');
       }
       bits.push(fits.length + ' barcode' + (fits.length === 1 ? '' : 's') +
         (o.copies > 1 ? ' (×' + o.copies + ')' : ''));
-      bits.push(cols + ' cols × ' + rows + ' rows · ' + perPage + ' per page · ' +
-        Math.ceil(fits.length / perPage) + ' page' + (fits.length > perPage ? 's' : ''));
+      bits.push(cols + ' cols × ' + rows + ' rows' + (o.spread ? ' · spread to page' : '') + ' · ' +
+        perPage + ' per page · ' + Math.ceil(fits.length / perPage) + ' page' + (fits.length > perPage ? 's' : ''));
       if (o.gridText) bits.push('serial text + shaded cells');
     } else {
       // ── label layout: one label per page, text sized to full width ─
@@ -760,9 +796,14 @@ function encodeCode128(text) {
     els.sweep.classList.add('run');
     schedule();
   });
-  els.layout.addEventListener('change', () => {
+  // Grid options only apply in grid layout; the fixed cell gap is meaningless
+  // when spread mode computes its own even spacing.
+  const syncGridUI = () => {
     els.gridOptions.hidden = els.layout.value !== 'grid';
-  });
+    els.gap.disabled = els.spread.checked;
+  };
+  els.layout.addEventListener('change', syncGridUI);
+  els.spread.addEventListener('change', () => { syncGridUI(); schedule(); });
   for (const el of [els.paper, els.layout, els.gap, els.gridText, els.margin, els.title, els.barH, els.module, els.copies]) {
     el.addEventListener('input', schedule);
     el.addEventListener('change', schedule);
