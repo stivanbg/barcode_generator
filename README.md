@@ -26,6 +26,9 @@ Made by the Borehamwood Team. 🇬🇧
   under each grid barcode; cells grow with it and the grid re-packs live
 - ↕️ **Placement order** *(v5)* — fill the grid rows-first (left-to-right)
   or columns-first (top-to-bottom), picked on a visual icon selector
+- 🎛️ **Per-layout presets** *(v5)* — page opens in label layout on A4
+  landscape; switching to Barcode grid presets A4 portrait with Spread to
+  page and Serial text ticked on (your other tweaks stick until you switch)
 - 📝 **Captions** — `value<Tab>caption` prints the caption above the label
 - 🔁 **Copies per value** — 1–99 copies of each barcode
 - 📐 **Paper** — A4/A3, portrait & landscape; adjustable margin and sheet title

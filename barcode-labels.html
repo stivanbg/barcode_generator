@@ -337,8 +337,8 @@
       <div class="row">
         <label for="paper">Paper</label>
         <select id="paper">
-          <option value="210x297" selected>A4 · portrait</option>
-          <option value="297x210">A4 · landscape</option>
+          <option value="210x297">A4 · portrait</option>
+          <option value="297x210" selected>A4 · landscape</option>
           <option value="297x420">A3 · portrait</option>
           <option value="420x297">A3 · landscape</option>
         </select>
@@ -922,7 +922,21 @@ function encodeCode128(text) {
     els.gridTextSizeVal.textContent = Number(r.value).toFixed(1) + ' mm';
   };
   els.gridTextSize.addEventListener('input', paintRange);
-  els.layout.addEventListener('change', syncGridUI);
+  // Per-layout presets: labels start wide (one label per page fills a
+  // landscape sheet best), grids start dense (A4 portrait, spread + serial
+  // text on). Switching layouts resets these three to the mode's preset —
+  // every other option keeps whatever the user set.
+  const LAYOUT_DEFAULTS = {
+    label: { paper: '297x210' },
+    grid: { paper: '210x297', spread: true, gridText: true },
+  };
+  const applyLayoutDefaults = () => {
+    const d = LAYOUT_DEFAULTS[els.layout.value];
+    els.paper.value = d.paper;
+    els.spread.checked = !!d.spread;
+    els.gridText.checked = !!d.gridText;
+  };
+  els.layout.addEventListener('change', () => { applyLayoutDefaults(); syncGridUI(); paintRange(); schedule(); });
   els.gridText.addEventListener('change', () => { syncGridUI(); schedule(); });
   els.spread.addEventListener('change', () => { syncGridUI(); schedule(); });
   for (const el of [els.paper, els.layout, els.gap, els.gridText, els.gridTextSize, els.orderLtr, els.orderTtb, els.margin, els.title, els.barH, els.module, els.copies]) {
