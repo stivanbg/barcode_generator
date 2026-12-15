@@ -149,6 +149,55 @@
     width: auto; justify-self: start; margin: 0;
     accent-color: var(--accent);
   }
+  /* serial text size slider — accent-filled track up to the thumb */
+  .row > input[type="range"] {
+    width: 100%; margin: 0;
+    -webkit-appearance: none; appearance: none;
+    background: none; height: 20px; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent) var(--fill, 50%), var(--border) var(--fill, 50%));
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px; margin-top: -5px;
+    border-radius: 50%; background: var(--accent);
+    border: 2px solid var(--paper);
+    box-shadow: 0 1px 2px rgba(22, 20, 16, 0.35);
+  }
+  input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--border); }
+  input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--paper);
+    box-shadow: 0 1px 2px rgba(22, 20, 16, 0.35);
+  }
+  input[type="range"]:disabled { opacity: 0.55; cursor: not-allowed; }
+  /* order selector — two icon segments (rows-first / columns-first);
+     the radio inputs are visually hidden, their labels ARE the buttons */
+  .seg {
+    justify-self: start;
+    display: inline-grid; grid-auto-flow: column;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--paper); overflow: hidden;
+  }
+  .seg > input[type="radio"] {
+    position: absolute; width: 1px; height: 1px;
+    opacity: 0; pointer-events: none;
+  }
+  .seg > label {
+    display: grid; justify-items: center; gap: 4px;
+    padding: 6px 8px 5px;
+    font: 600 10px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--muted); cursor: pointer;
+    border-right: 1px solid var(--border);
+  }
+  .seg > label:last-of-type { border-right: 0; }
+  .seg > label:hover { color: var(--ink); }
+  .seg > input:checked + label { background: var(--accent); color: var(--accent-ink); }
+  .seg > input:checked + label:hover { color: var(--accent-ink); }
+  .seg > input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -2px; }
 
   /* ── stage: the paper ─────────────────────────────────────── */
   .stage { position: relative; min-width: 0; }
@@ -318,7 +367,53 @@
         <label for="gridText">Serial text</label>
         <input type="checkbox" id="gridText">
       </div>
-      <p class="hint">Cells tile columns × rows to the sheet edge; captions are ignored here. Tick <strong>Spread to page</strong> to keep the same columns × rows but push them apart, evenly spacing every barcode across the whole printable area. Tick <strong>Serial text</strong> to print each value under its barcode — cells then shade gray so every barcode + text pair stays together.</p>
+      <div class="row">
+        <label for="gridTextSize">Text size <span class="unit" id="gridTextSizeVal">3.2 mm</span></label>
+        <input type="range" id="gridTextSize" min="1.5" max="6" step="0.1" value="3.2" disabled>
+      </div>
+      <div class="row">
+        <label id="orderLabel">Order</label>
+        <div class="seg" role="radiogroup" aria-labelledby="orderLabel">
+          <input type="radio" name="gridOrder" id="orderLtr" value="ltr" checked>
+          <label for="orderLtr" title="Fill each row left to right, then move down">
+            <svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true">
+              <g fill="none" stroke="currentColor">
+                <rect x="0.5"  y="0.5" width="7" height="7" rx="1"/>
+                <rect x="8.5"  y="0.5" width="7" height="7" rx="1"/>
+                <rect x="16.5" y="0.5" width="7" height="7" rx="1"/>
+                <rect x="0.5"  y="8.5" width="7" height="7" rx="1"/>
+                <rect x="8.5"  y="8.5" width="7" height="7" rx="1"/>
+                <rect x="16.5" y="8.5" width="7" height="7" rx="1"/>
+              </g>
+              <g fill="currentColor" font-size="5.5" style="font-family:var(--font-mono)" text-anchor="middle">
+                <text x="4"  y="5.9">1</text><text x="12" y="5.9">2</text><text x="20" y="5.9">3</text>
+                <text x="4"  y="13.9">4</text><text x="12" y="13.9">5</text><text x="20" y="13.9">6</text>
+              </g>
+            </svg>
+            <span>Rows</span>
+          </label>
+          <input type="radio" name="gridOrder" id="orderTtb" value="ttb">
+          <label for="orderTtb" title="Fill each column top to bottom, then move right">
+            <svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true">
+              <g fill="none" stroke="currentColor">
+                <rect x="0.5"  y="0.5" width="7" height="7" rx="1"/>
+                <rect x="8.5"  y="0.5" width="7" height="7" rx="1"/>
+                <rect x="16.5" y="0.5" width="7" height="7" rx="1"/>
+                <rect x="0.5"  y="8.5" width="7" height="7" rx="1"/>
+                <rect x="8.5"  y="8.5" width="7" height="7" rx="1"/>
+                <rect x="16.5" y="8.5" width="7" height="7" rx="1"/>
+              </g>
+              <g fill="currentColor" font-size="5.5" style="font-family:var(--font-mono)" text-anchor="middle">
+                <text x="4"  y="5.9">1</text><text x="4"  y="13.9">2</text>
+                <text x="12" y="5.9">3</text><text x="12" y="13.9">4</text>
+                <text x="20" y="5.9">5</text><text x="20" y="13.9">6</text>
+              </g>
+            </svg>
+            <span>Cols</span>
+          </label>
+        </div>
+      </div>
+      <p class="hint">Cells tile columns × rows to the sheet edge; captions are ignored here. Tick <strong>Spread to page</strong> to keep the same columns × rows but push them apart, evenly spacing every barcode across the whole printable area. Tick <strong>Serial text</strong> to print each value under its barcode — cells then shade gray so every barcode + text pair stays together, and <strong>Text size</strong> sets that serial font in millimetres. <strong>Order</strong> picks whether values fill left-to-right first or top-to-bottom first.</p>
     </fieldset>
 
     <fieldset data-od-id="label-options">
@@ -374,7 +469,8 @@
     paper: $('paper'), margin: $('margin'), title: $('title'),
     barH: $('barH'), module: $('module'), copies: $('copies'),
     layout: $('layout'), gap: $('gap'), gridText: $('gridText'), gridOptions: $('gridOptions'),
-    spread: $('spread'),
+    spread: $('spread'), gridTextSize: $('gridTextSize'), gridTextSizeVal: $('gridTextSizeVal'),
+    orderLtr: $('orderLtr'), orderTtb: $('orderTtb'),
     pageStyle: $('pageStyle'), sweep: $('sweep'), printBtn: $('printBtn'),
     sampleBtn: $('sampleBtn'), fontProbe: $('fontProbe'),
     stage: document.querySelector('.stage'),
@@ -399,6 +495,8 @@
       margin: clamp(els.margin.value, 4, 25, 10),
       gap: clamp(els.gap.value, 1, 12, 3),
       gridText: els.gridText.checked,
+      gridTextSize: clamp(els.gridTextSize.value, 1.5, 6, 3.2),
+      order: els.orderTtb.checked ? 'ttb' : 'ltr',
       spread: els.spread.checked,
       title: els.title.value.trim(),
       barH: clamp(els.barH.value, 6, 40, 18),
@@ -465,11 +563,14 @@
     if (!o.gridText) return barcodeSVG(label, eff, o.barH);
     const quiet = 10 * eff;                              // mm, ISO quiet zone
     const barsW = label.modules * eff;                   // mm
-    const textH = 4;                                     // mm strip under the bars
+    const fsMax = o.gridTextSize;                        // mm, Text size slider
+    const textH = fsMax + 0.8;                           // mm strip under the bars
     const cellH = o.barH + textH;
     // shrink-to-fit serial, measured with the app's real mono font probe;
-    // width_mm = textPerPx × font-size_mm (ratio is unit-independent)
-    const fsMM = Math.min(3.2, Math.max(1.6, (cellW - 3) / textPerPx(label.serial)));
+    // width_mm = textPerPx × font-size_mm (ratio is unit-independent).
+    // The slider sets the cap; a very long value still shrinks to its
+    // fitted width, with a 1.6 mm readability floor as the last resort.
+    const fsMM = Math.min(fsMax, Math.max(1.6, (cellW - 3) / textPerPx(label.serial)));
     const cw = cellW.toFixed(2), ch = cellH.toFixed(2);
     let d = '', x = 0, isBar = true;
     for (const chunk of label.widths) {
@@ -477,12 +578,15 @@
       if (isBar) d += 'M' + x + ' 0h' + w + 'v10h-' + w + 'z';
       x += w; isBar = !isBar;
     }
+    // baseline sits snug under the bars, but never so low that descenders
+    // clip at the strip edge (mono descenders ≈ 0.25 em)
+    const textY = o.barH + Math.min(fsMM + 0.1, textH - fsMM * 0.25);
     return '<svg width="' + cw + 'mm" height="' + ch + 'mm" viewBox="0 0 ' + cw + ' ' + ch + '"' +
       ' role="img" aria-label="Code 128 barcode for ' + esc(label.serial) + '">' +
       '<rect width="' + cw + '" height="' + ch + '" fill="#d6d2ca"/>' +
       '<rect x="' + quiet.toFixed(2) + '" width="' + barsW.toFixed(2) + '" height="' + o.barH + '" fill="#fff"/>' +
       '<path d="' + d + '" fill="#000" transform="translate(' + quiet.toFixed(2) + ' 0) scale(' + eff + ' ' + (o.barH / 10) + ')"/>' +
-      '<text x="' + (cellW / 2).toFixed(2) + '" y="' + (o.barH + 3.3).toFixed(2) + '" text-anchor="middle"' +
+      '<text x="' + (cellW / 2).toFixed(2) + '" y="' + textY.toFixed(2) + '" text-anchor="middle"' +
       ' style="font-family:var(--font-mono)" font-size="' + fsMM.toFixed(2) + '" fill="#161410">' +
       esc(label.serial) + '</text></svg>';
   }
@@ -524,9 +628,10 @@
     if (o.layout === 'grid') {
       // ── barcode-grid: uniform cells, packed to the edge ──
       // Cells are as wide as the longest barcode (including its ISO quiet
-      // zones) and as tall as the bars — plus a 4 mm serial-text strip when
-      // the tick-box is on, which also shades every cell gray.
-      const textH = o.gridText ? 4 : 0;                    // mm strip under the bars
+      // zones) and as tall as the bars — plus a serial-text strip sized by
+      // the Text size slider when the tick-box is on, which also shades
+      // every cell gray.
+      const textH = o.gridText ? o.gridTextSize + 0.8 : 0;  // mm strip under the bars
       const cellH = o.barH + textH;
       const availH = Math.max(cellH, contentH - titleBlock - 0.4);
       const maxModules = labels.reduce((m, l) => Math.max(m, l.modules), 0);
@@ -547,8 +652,12 @@
       // density, but every row and column pushed apart evenly across the
       // whole printable box (never tighter than the packed gap: the cols /
       // rows floors above leave at least cols−1 / rows−1 gaps of headroom).
+      // Rows are an explicit template (not auto-rows) so grid-auto-flow can
+      // flip between row-major (left-to-right first) and column-major
+      // (top-to-bottom first) placement without changing the geometry.
       const tracks = 'display:grid;grid-template-columns:repeat(' + cols + ',' + cellW.toFixed(2) +
-        'mm);grid-auto-rows:' + cellH + 'mm;place-items:center';
+        'mm);grid-template-rows:repeat(' + rows + ',' + cellH + 'mm);place-items:center' +
+        ';grid-auto-flow:' + (o.order === 'ttb' ? 'column' : 'row');
       const gridStyle = o.spread
         ? tracks + ';width:' + contentW.toFixed(2) + 'mm;height:' + availH.toFixed(2) + 'mm' +
           (cols > 1 ? ';justify-content:space-between' : ';justify-content:center') +
@@ -563,9 +672,11 @@
       }
       bits.push(fits.length + ' barcode' + (fits.length === 1 ? '' : 's') +
         (o.copies > 1 ? ' (×' + o.copies + ')' : ''));
-      bits.push(cols + ' cols × ' + rows + ' rows' + (o.spread ? ' · spread to page' : '') + ' · ' +
+      bits.push(cols + ' cols × ' + rows + ' rows' +
+        (o.order === 'ttb' ? ' · columns first' : '') +
+        (o.spread ? ' · spread to page' : '') + ' · ' +
         perPage + ' per page · ' + Math.ceil(fits.length / perPage) + ' page' + (fits.length > perPage ? 's' : ''));
-      if (o.gridText) bits.push('serial text + shaded cells');
+      if (o.gridText) bits.push('serial text ' + o.gridTextSize.toFixed(1) + ' mm + shaded cells');
     } else {
       // ── label layout: one label per page, text sized to full width ─
       const capH = labels.some(l => l.caption) ? 10 : 0;   // mm reserved for a caption row
@@ -623,14 +734,24 @@
     schedule();
   });
   // Grid options only apply in grid layout; the fixed cell gap is meaningless
-  // when spread mode computes its own even spacing.
+  // when spread mode computes its own even spacing, and the text size slider
+  // only matters when serial text is ticked on.
   const syncGridUI = () => {
     els.gridOptions.hidden = els.layout.value !== 'grid';
     els.gap.disabled = els.spread.checked;
+    els.gridTextSize.disabled = !els.gridText.checked;
   };
+  // keep the slider's accent fill and the mm readout in step with its value
+  const paintRange = () => {
+    const r = els.gridTextSize;
+    r.style.setProperty('--fill', ((r.value - r.min) / (r.max - r.min) * 100).toFixed(1) + '%');
+    els.gridTextSizeVal.textContent = Number(r.value).toFixed(1) + ' mm';
+  };
+  els.gridTextSize.addEventListener('input', paintRange);
   els.layout.addEventListener('change', syncGridUI);
+  els.gridText.addEventListener('change', () => { syncGridUI(); schedule(); });
   els.spread.addEventListener('change', () => { syncGridUI(); schedule(); });
-  for (const el of [els.paper, els.layout, els.gap, els.gridText, els.margin, els.title, els.barH, els.module, els.copies]) {
+  for (const el of [els.paper, els.layout, els.gap, els.gridText, els.gridTextSize, els.orderLtr, els.orderTtb, els.margin, els.title, els.barH, els.module, els.copies]) {
     el.addEventListener('input', schedule);
     el.addEventListener('change', schedule);
   }
@@ -644,6 +765,8 @@
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
 
+  syncGridUI();
+  paintRange();
   render();
 })();
 </script>

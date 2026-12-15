@@ -22,6 +22,10 @@ Made by the Borehamwood Team. 🇬🇧
 - 🏷️ **Serial text in grid** *(v3)* — each cell prints the value under its
   bars as ONE SVG with gray shading, so it survives "background graphics off"
   in the print dialog
+- 📏 **Serial text size** *(v5)* — slider (1.5–6 mm) sets the serial font
+  under each grid barcode; cells grow with it and the grid re-packs live
+- ↕️ **Placement order** *(v5)* — fill the grid rows-first (left-to-right)
+  or columns-first (top-to-bottom), picked on a visual icon selector
 - 📝 **Captions** — `value<Tab>caption` prints the caption above the label
 - 🔁 **Copies per value** — 1–99 copies of each barcode
 - 📐 **Paper** — A4/A3, portrait & landscape; adjustable margin and sheet title
