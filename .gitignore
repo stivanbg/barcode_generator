@@ -1,0 +1,12 @@
+# 🍎 macOS
+.DS_Store
+
+# 🐍 Python
+__pycache__/
+*.pyc
+
+# 📦 Node (harness runs dependency-free, but just in case)
+node_modules/
+
+# 🌐 Raw reference dumps (distilled copy lives in barcode-check/wiki-patterns.txt)
+barcode-check/wiki.html
