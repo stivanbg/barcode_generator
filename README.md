@@ -4,8 +4,6 @@
 > Code 128 (ISO/IEC 15417) sheets. No install, no build, no network — open
 > `barcode-labels.html` in any modern browser and print.
 
-Made by the Borehamwood Team. 🇬🇧
-
 ---
 
 ## ✨ Features
@@ -76,20 +74,6 @@ node build.mjs           # 🏗️ rebuild barcode-labels.html from template + v
 ⚠️ The shipped `barcode-labels.html` and the harness are kept in sync: if you
 ever edit the encoder, edit `barcode-check/core.js` + `template.html`, re-run
 the chain above, and commit the rebuilt page.
-
-## 📜 Version history
-
-| 🏷️ Tag | 📅 Date | ✨ Highlights |
-|:------:|:---------:|---------------|
-| `v1` | 2026-12-07 | Code 128 encoder, label layout (one per page), dynamic `@page` |
-| `v2` | 2026-12-09 | barcode-grid layout, max-density tiling, cell gap |
-| `v3` | 2026-12-10 | grid serial text + shaded single-SVG cells, A4-landscape default |
-| `v4` | 2026-12-13 | spread-to-page, fixed-height status readout, masthead credit |
-
-📜 The git history is a faithful replay: each version replaced
-`barcode-labels.html` in sequence with a tagged commit dated to the file's
-real creation time. Pre-history lived outside git in a working folder; the
-encoder itself was verified before `v1` shipped (see `barcode-check/`).
 
 ## 📄 License
 
