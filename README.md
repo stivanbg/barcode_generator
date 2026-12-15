@@ -4,6 +4,8 @@
 > Code 128 (ISO/IEC 15417) sheets. No install, no build, no network — open
 > `barcode-labels.html` in any modern browser and print.
 
+Made by the Borehamwood Team. 🇬🇧
+
 ---
 
 ## ✨ Features
