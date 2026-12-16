@@ -113,7 +113,7 @@
     /* reserved readout: fixed height so the option panels below stay put
        while settings are played with — the summary and warnings reflow
        inside; rare overflow (long error lists) scrolls, never shifts. */
-    height: 60px; overflow-y: auto; scrollbar-width: thin;
+    height: 78px; overflow-y: auto; scrollbar-width: thin;
   }
   .status .warnline { color: var(--warn); background: var(--warn-bg); border-radius: 3px; padding: 2px 6px; display: inline-block; }
   .status ul { margin: var(--sp-1) 0 0; padding-left: 18px; color: var(--warn); }
@@ -130,7 +130,7 @@
   }
   .row { display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
   .row > label { font-size: 13px; color: var(--ink); }
-  .row > label .unit { color: var(--muted); font-size: 12px; }
+  .row > label .unit { color: var(--muted); font-size: 12px; white-space: nowrap; }
   :is(select, input[type="number"], input[type="text"]) {
     width: 100%;
     background: var(--paper); color: var(--ink);
@@ -343,8 +343,8 @@
         </select>
       </div>
       <div class="row">
-        <label for="margin">Page margin <span class="unit">mm</span></label>
-        <input type="number" id="margin" min="4" max="25" step="1" value="10">
+        <label for="margin">Page margin <span class="unit" id="marginVal">10 mm</span></label>
+        <input type="range" id="margin" min="4" max="25" step="1" value="10">
       </div>
       <div class="row">
         <label for="title">Sheet title</label>
@@ -403,12 +403,12 @@
     <fieldset data-od-id="label-options">
       <legend>Label</legend>
       <div class="row">
-        <label for="barH">Barcode height <span class="unit">mm</span></label>
-        <input type="number" id="barH" min="6" max="40" step="1" value="18">
+        <label for="barH">Barcode height <span class="unit" id="barHVal">18 mm</span></label>
+        <input type="range" id="barH" min="6" max="40" step="1" value="18">
       </div>
       <div class="row">
-        <label for="module">Module width <span class="unit">mm</span></label>
-        <input type="number" id="module" min="0.17" max="2" step="0.05" value="0.5">
+        <label for="module">Module width <span class="unit" id="moduleVal">0.5 mm</span></label>
+        <input type="range" id="module" min="0.17" max="2" step="0.01" value="0.5">
       </div>
       <div class="row">
         <label for="copies">Copies per value</label>
@@ -454,6 +454,7 @@
     barH: $('barH'), module: $('module'), copies: $('copies'),
     layout: $('layout'), gap: $('gap'), gridText: $('gridText'), gridOptions: $('gridOptions'),
     spread: $('spread'), gridTextSize: $('gridTextSize'), gridTextSizeVal: $('gridTextSizeVal'),
+    marginVal: $('marginVal'), barHVal: $('barHVal'), moduleVal: $('moduleVal'),
     orderLtr: $('orderLtr'), orderTtb: $('orderTtb'),
     pageStyle: $('pageStyle'), sweep: $('sweep'), printBtn: $('printBtn'),
     sampleBtn: $('sampleBtn'), fontProbe: $('fontProbe'),
@@ -725,13 +726,21 @@
     els.gap.disabled = els.spread.checked;
     els.gridTextSize.disabled = !els.gridText.checked;
   };
-  // keep the slider's accent fill and the mm readout in step with its value
+  // keep every slider's accent fill and its mm readout in step with its value
+  const SLIDERS = [
+    { r: 'gridTextSize', out: 'gridTextSizeVal' },
+    { r: 'margin', out: 'marginVal' },
+    { r: 'barH', out: 'barHVal' },
+    { r: 'module', out: 'moduleVal' },
+  ];
   const paintRange = () => {
-    const r = els.gridTextSize;
-    r.style.setProperty('--fill', ((r.value - r.min) / (r.max - r.min) * 100).toFixed(1) + '%');
-    els.gridTextSizeVal.textContent = Number(r.value).toFixed(1) + ' mm';
+    for (const { r, out } of SLIDERS) {
+      const el = els[r];
+      el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100).toFixed(1) + '%');
+      els[out].textContent = parseFloat(Number(el.value).toFixed(2)) + ' mm';
+    }
   };
-  els.gridTextSize.addEventListener('input', paintRange);
+  for (const { r } of SLIDERS) els[r].addEventListener('input', paintRange);
   // Per-layout presets: labels start wide (one label per page fills a
   // landscape sheet best), grids start dense (A4 portrait, spread + serial
   // text on). Switching layouts resets these three to the mode's preset —
