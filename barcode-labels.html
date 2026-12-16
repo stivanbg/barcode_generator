@@ -326,7 +326,7 @@
       </div>
       <textarea id="serials" spellcheck="false" wrap="off"
         placeholder="BL01&#10;BL02&#10;BL03"></textarea>
-      <p class="hint">One value per line — duplicates are always removed. A <kbd>Tab</kbd> after the value adds a caption above it (label layout only).</p>
+      <p class="hint">One value per line — duplicates are always removed. Add a caption above the barcode (label layout only): <kbd>Tab</kbd> after the value, e.g. two columns pasted from Excel, or <kbd>|</kbd> when typing by hand — like <code>BL01|Box 12</code>.</p>
       <div class="status" id="status" aria-live="polite"></div>
     </section>
 
@@ -769,7 +769,10 @@ function encodeCode128(text) {
     lines.forEach((line, i) => {
       const t = line.trim();
       if (!t) return;
-      const [first, ...rest] = t.split('\t');
+      // caption separator: Tab (e.g. a two-column paste from Excel) or a
+      // pipe — the typeable alternative, since pressing Tab in a browser
+      // moves the focus instead of inserting a character
+      const [first, ...rest] = t.split(/\t|\|/);
       const serial = first.trim();
       const caption = rest.join(' ').trim();
       if (!serial) { errors.push('line ' + (i + 1) + ': value missing'); return; }

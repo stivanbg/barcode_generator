@@ -47,8 +47,9 @@ Every control does exactly what it says (hover any button for a tooltip):
   get clean sheets
 - 📊 A **live counter** shows how many barcodes you are about to print and
   warns about any line that can't be used
-- 🏷️ Add a **caption** to a label: type the number, press <kbd>Tab</kbd>,
-  then type the name — it prints above the barcode
+- 🏷️ Add a **caption** to a label: type the number, a <kbd>|</kbd> and the
+  name — it prints above the barcode (pasting two columns from Excel
+  works too)
 - 🎯 Each layout **starts ready to print** — sensible defaults, nothing to
   configure first
 

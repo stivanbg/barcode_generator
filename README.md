@@ -29,7 +29,8 @@ Made by the Borehamwood Team. 🇬🇧
 - 🎛️ **Per-layout presets** *(v5)* — page opens in label layout on A4
   landscape; switching to Barcode grid presets A4 portrait with Spread to
   page and Serial text ticked on (your other tweaks stick until you switch)
-- 📝 **Captions** — `value<Tab>caption` prints the caption above the label
+- 📝 **Captions** — `value<Tab>caption` (e.g. two columns pasted from Excel)
+  or `value|caption` when typing by hand; the caption prints above the label
 - 🔁 **Copies per value** — 1–99 copies of each barcode
 - 📐 **Paper** — A4/A3, portrait & landscape; adjustable margin and sheet title
 - 🎯 **ISO/IEC 15417 quiet zones** — 10 modules of white baked into every barcode
