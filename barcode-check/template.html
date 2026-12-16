@@ -150,7 +150,7 @@
     accent-color: var(--accent);
   }
   /* serial text size slider — accent-filled track up to the thumb */
-  .row > input[type="range"] {
+  input[type="range"] {
     width: 100%; margin: 0;
     -webkit-appearance: none; appearance: none;
     background: none; height: 20px; cursor: pointer;
@@ -174,6 +174,8 @@
     box-shadow: 0 1px 2px rgba(22, 20, 16, 0.35);
   }
   input[type="range"]:disabled { opacity: 0.55; cursor: not-allowed; }
+  /* slider + number box sharing one control (copies per value) */
+  .duo { display: grid; grid-template-columns: 1fr 64px; align-items: center; gap: var(--sp-2); }
   /* order selector — two icon segments (rows-first / columns-first);
      the radio inputs are visually hidden, their labels ARE the buttons */
   .seg {
@@ -492,7 +494,11 @@
       </div>
       <div class="row">
         <label for="copies">Copies per value</label>
-        <input type="number" id="copies" min="1" max="99" step="1" value="1">
+        <div class="duo">
+          <input type="range" id="copiesRange" min="1" max="99" step="1" value="1"
+            aria-label="Copies per value — slider">
+          <input type="number" id="copies" min="1" max="99" step="1" value="1">
+        </div>
       </div>
     </fieldset>
   </aside>
@@ -531,7 +537,7 @@
   const els = {
     serials: $('serials'), status: $('status'), pages: $('pages'), empty: $('empty'),
     margin: $('margin'), title: $('title'),
-    barH: $('barH'), module: $('module'), copies: $('copies'),
+    barH: $('barH'), module: $('module'), copies: $('copies'), copiesRange: $('copiesRange'),
     gap: $('gap'), gridText: $('gridText'), gridOptions: $('gridOptions'),
     spread: $('spread'), gridTextSize: $('gridTextSize'), gridTextSizeVal: $('gridTextSizeVal'),
     marginVal: $('marginVal'), barHVal: $('barHVal'), moduleVal: $('moduleVal'),
@@ -814,21 +820,34 @@
     els.gap.disabled = els.spread.checked;
     els.gridTextSize.disabled = !els.gridText.checked;
   };
-  // keep every slider's accent fill and its mm readout in step with its value
+  // keep every slider's accent fill (and mm readout, where one exists) in
+  // step with its value
   const SLIDERS = [
     { r: 'gridTextSize', out: 'gridTextSizeVal' },
     { r: 'margin', out: 'marginVal' },
     { r: 'barH', out: 'barHVal' },
     { r: 'module', out: 'moduleVal' },
+    { r: 'copiesRange' },
   ];
   const paintRange = () => {
     for (const { r, out } of SLIDERS) {
       const el = els[r];
       el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100).toFixed(1) + '%');
-      els[out].textContent = parseFloat(Number(el.value).toFixed(2)) + ' mm';
+      if (out) els[out].textContent = parseFloat(Number(el.value).toFixed(2)) + ' mm';
     }
   };
   for (const { r } of SLIDERS) els[r].addEventListener('input', paintRange);
+  // copies: slider and number box stay in lockstep — whichever changes
+  // drives the other, values clamped to the 1–99 range
+  const syncCopies = (from) => {
+    const src = from === 'range' ? els.copiesRange : els.copies;
+    const v = Math.min(99, Math.max(1, Math.round(Number(src.value) || 1)));
+    if (from === 'range') els.copies.value = v;
+    else els.copiesRange.value = v;
+    paintRange();
+  };
+  els.copiesRange.addEventListener('input', () => { syncCopies('range'); schedule(); });
+  els.copies.addEventListener('input', () => { syncCopies('field'); schedule(); });
   // Per-layout presets: labels start wide (one label per page fills a
   // landscape sheet best), grids start dense (A4 portrait, spread + serial
   // text on). Switching layouts resets these three to the mode's preset —
