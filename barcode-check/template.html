@@ -193,11 +193,10 @@
     border-right: 1px solid var(--border);
   }
   .seg > label:last-of-type { border-right: 0; }
-  /* paper selector is a 2×2 grid (rows: A4/A3 · columns: portrait/landscape) */
-  .seg.paper { grid-auto-flow: row; grid-template-columns: repeat(2, auto); }
-  .seg.paper > label { border-right: 0; border-bottom: 1px solid var(--border); }
-  .seg.paper > label:nth-of-type(2n + 1) { border-right: 1px solid var(--border); }
-  .seg.paper > label:nth-last-of-type(-n + 2) { border-bottom: 0; }
+  /* folded-corner "dog ear" on the paper icons: the flap is filled with the
+     segment background so the corner reads as bent over the page */
+  .seg > label svg .fold { fill: var(--paper); }
+  .seg > input:checked + label svg .fold { fill: var(--accent); }
   .seg > label:hover { color: var(--ink); }
   .seg > input:checked + label { background: var(--accent); color: var(--accent-ink); }
   .seg > input:checked + label:hover { color: var(--accent-ink); }
@@ -370,42 +369,55 @@
         </div>
       </div>
       <div class="row">
-        <label id="paperName">Paper</label>
-        <div class="seg paper" role="radiogroup" aria-labelledby="paperName">
-          <input type="radio" name="paper" id="paperA4P" value="210x297" data-name="A4 portrait"
-            aria-label="A4 portrait — 210 × 297 millimetres">
-          <label for="paperA4P" title="A4 · portrait — 210 × 297 mm">
+        <label id="paperSizeName">Paper size</label>
+        <div class="seg" role="radiogroup" aria-labelledby="paperSizeName">
+          <input type="radio" name="paperSize" id="paperA4" value="a4" checked
+            aria-label="A4 — 210 × 297 millimetres">
+          <label for="paperA4" title="A4 — 210 × 297 mm">
             <svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
-              <rect x="8.5" y="7.5" width="19" height="25" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M8.5 7.5 H22.5 L27.5 12.5 V32.5 H8.5 Z" fill="none" stroke="currentColor"
+                stroke-width="1.4" stroke-linejoin="round"/>
+              <path class="fold" d="M22.5 7.5 L27.5 12.5 H22.5 Z" stroke="currentColor"
+                stroke-width="1.4" stroke-linejoin="round"/>
               <text x="18" y="24.5" text-anchor="middle" font-size="13" font-weight="700"
                 style="font-family:var(--font-mono)" fill="currentColor">A4</text>
             </svg>
           </label>
-          <input type="radio" name="paper" id="paperA4L" value="297x210" data-name="A4 landscape" checked
-            aria-label="A4 landscape — 297 × 210 millimetres">
-          <label for="paperA4L" title="A4 · landscape — 297 × 210 mm">
+          <input type="radio" name="paperSize" id="paperA3" value="a3"
+            aria-label="A3 — 297 × 420 millimetres">
+          <label for="paperA3" title="A3 — 297 × 420 mm">
             <svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
-              <rect x="5.5" y="10.5" width="25" height="19" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/>
-              <text x="18" y="24.5" text-anchor="middle" font-size="13" font-weight="700"
-                style="font-family:var(--font-mono)" fill="currentColor">A4</text>
-            </svg>
-          </label>
-          <input type="radio" name="paper" id="paperA3P" value="297x420" data-name="A3 portrait"
-            aria-label="A3 portrait — 297 × 420 millimetres">
-          <label for="paperA3P" title="A3 · portrait — 297 × 420 mm">
-            <svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
-              <rect x="7" y="5.5" width="22" height="29" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M7 5.5 H24 L29 10.5 V34.5 H7 Z" fill="none" stroke="currentColor"
+                stroke-width="1.4" stroke-linejoin="round"/>
+              <path class="fold" d="M24 5.5 L29 10.5 H24 Z" stroke="currentColor"
+                stroke-width="1.4" stroke-linejoin="round"/>
               <text x="18" y="24.5" text-anchor="middle" font-size="13" font-weight="700"
                 style="font-family:var(--font-mono)" fill="currentColor">A3</text>
             </svg>
           </label>
-          <input type="radio" name="paper" id="paperA3L" value="420x297" data-name="A3 landscape"
-            aria-label="A3 landscape — 420 × 297 millimetres">
-          <label for="paperA3L" title="A3 · landscape — 420 × 297 mm">
+        </div>
+      </div>
+      <div class="row">
+        <label id="orientName">Orientation</label>
+        <div class="seg" role="radiogroup" aria-labelledby="orientName">
+          <input type="radio" name="paperOrient" id="orientPortrait" value="portrait"
+            aria-label="Portrait — upright page">
+          <label for="orientPortrait" title="Portrait — upright page">
             <svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
-              <rect x="3.5" y="9" width="29" height="22" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/>
-              <text x="18" y="24.5" text-anchor="middle" font-size="13" font-weight="700"
-                style="font-family:var(--font-mono)" fill="currentColor">A3</text>
+              <path d="M8 5 H23 L28 10 V35 H8 Z" fill="none" stroke="currentColor"
+                stroke-width="1.4" stroke-linejoin="round"/>
+              <path class="fold" d="M23 5 L28 10 H23 Z" stroke="currentColor"
+                stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+          </label>
+          <input type="radio" name="paperOrient" id="orientLandscape" value="landscape" checked
+            aria-label="Landscape — sideways page">
+          <label for="orientLandscape" title="Landscape — sideways page">
+            <svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
+              <path d="M3 10 H28 L33 15 V30 H3 Z" fill="none" stroke="currentColor"
+                stroke-width="1.4" stroke-linejoin="round"/>
+              <path class="fold" d="M28 10 L33 15 H28 Z" stroke="currentColor"
+                stroke-width="1.4" stroke-linejoin="round"/>
             </svg>
           </label>
         </div>
@@ -540,12 +552,18 @@
     return els.fontProbe.getBoundingClientRect().width / 100;
   }
 
+  // base sheet dimensions per paper size (portrait form; orientation swaps them)
+  const PAPER_DIMS = { a4: [210, 297], a3: [297, 420] };
+
   function readOptions() {
-    const [w, h] = checkedValue('paper').split('x').map(Number);
+    const size = checkedValue('paperSize');
+    const orient = checkedValue('paperOrient');
+    const [a, b] = PAPER_DIMS[size];
     const clamp = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
     return {
-      paperW: w, paperH: h,
-      paperName: document.querySelector('input[name="paper"]:checked').dataset.name,
+      paperW: orient === 'portrait' ? a : b,
+      paperH: orient === 'portrait' ? b : a,
+      paperName: size.toUpperCase() + ' ' + orient,
       layout: checkedValue('layout'),
       margin: clamp(els.margin.value, 4, 25, 10),
       gap: clamp(els.gap.value, 1, 12, 3),
@@ -816,12 +834,13 @@
   // text on). Switching layouts resets these three to the mode's preset —
   // every other option keeps whatever the user set.
   const LAYOUT_DEFAULTS = {
-    label: { paper: '297x210' },
-    grid: { paper: '210x297', spread: true, gridText: true },
+    label: { paperSize: 'a4', paperOrient: 'landscape' },
+    grid: { paperSize: 'a4', paperOrient: 'portrait', spread: true, gridText: true },
   };
   const applyLayoutDefaults = () => {
     const d = LAYOUT_DEFAULTS[checkedValue('layout')];
-    document.querySelector('input[name="paper"][value="' + d.paper + '"]').checked = true;
+    document.querySelector('input[name="paperSize"][value="' + d.paperSize + '"]').checked = true;
+    document.querySelector('input[name="paperOrient"][value="' + d.paperOrient + '"]').checked = true;
     els.spread.checked = !!d.spread;
     els.gridText.checked = !!d.gridText;
   };
@@ -834,7 +853,7 @@
     el.addEventListener('input', schedule);
     el.addEventListener('change', schedule);
   }
-  for (const el of document.querySelectorAll('input[name="paper"]')) {
+  for (const el of document.querySelectorAll('input[name="paperSize"], input[name="paperOrient"]')) {
     el.addEventListener('input', schedule);
     el.addEventListener('change', schedule);
   }
