@@ -278,7 +278,7 @@
     .masthead, .panel, .print-tip, .made-note, .empty, .sweep { display: none !important; }
     .workspace { display: block; padding: 0; gap: 0; }
     .stage { position: static; }
-    .pages { display: block; }
+    .pages { display: block; zoom: 1 !important; } /* undo the screen preview zoom */
     .page {
       box-shadow: none; padding: 0 !important; overflow: visible;
       break-after: page; page-break-after: always;
@@ -855,6 +855,14 @@ function encodeCode128(text) {
     els.pageStyle.textContent = '@page { size: ' + o.paperW + 'mm ' + o.paperH + 'mm; margin: ' + o.margin + 'mm; }' +
       '\n@media print { .page { width: ' + printW + 'mm !important; height: ' + printH + 'mm !important; } }';
 
+    // Preview zoom: sheets are laid out at true print size, so landscape
+    // and A3 pages overflow the stage on modest warehouse screens. Shrink
+    // the whole pages stack to fit the column width (never enlarge past
+    // 1:1) — the preview exists to show proportions, not physical size.
+    // Printing stays 1:1 via the @media print zoom reset in the CSS.
+    els.pages.style.setProperty('zoom',
+      Math.min(1, els.stage.clientWidth / (o.paperW * PX_PER_MM)).toFixed(4));
+
     const { labels, errors, dupes, unique } = parseLines(els.serials.value, o);
     if (!labels.length) {
       els.empty.style.display = '';
@@ -1051,6 +1059,7 @@ function encodeCode128(text) {
     el.addEventListener('change', schedule);
   }
   els.printBtn.addEventListener('click', () => window.print());
+  window.addEventListener('resize', schedule); // keep the preview zoom fitted
   els.sampleBtn.addEventListener('click', () => {
     els.serials.value = [
       'BL01','BL02','BL03','BL04','BL06','BL08','BL09','BL10','BL11','BL12','BL13',
