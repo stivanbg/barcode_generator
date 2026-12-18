@@ -1113,8 +1113,12 @@ function encodeCode128(text) {
   window.addEventListener('resize', schedule); // keep the preview zoom fitted
   els.sampleBtn.addEventListener('click', () => {
     els.serials.value = [
-      'BL01','BL02','BL03','BL04','BL06','BL08','BL09','BL10','BL11','BL12','BL13',
-      'BL14','BL15','BL17','BL18','BL19','BL20','BL21','BL25','BL50','BL51','BL52','BL92',
+      'BL01','BL02','BL03','BL04','BL05','BL06','BL07','BL08','BL09','BL10','BL11','BL12',
+      'BL13','BL14','BL15','BL17','BL18','BL19','BL20','BL21','BL25','BL50','BL51','BL52',
+      'BL92','BL93','BM01','BM04','BM05','BM06','BM09','BM11','BM12','BM13','BM15','BM18',
+      'BM19','BM20','BM21','BM22','BM23','BM24','BM25','BM26','BM28','BM32','BM33','BM34',
+      'BM36','BM37','BM38','BM40','BM41','BM46','BM49','BM50','BM55','BM56','BM57','BM60',
+      'BM61','BM62',
     ].join('\n');
     render();
   });
