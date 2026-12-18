@@ -71,6 +71,15 @@
     cursor: pointer;
   }
   .btn-print:hover { filter: brightness(0.92); }
+  .version {
+    flex: none;
+    font: 600 12px/1 var(--font-mono);
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
   :is(.btn-print, .btn-sample, select, input, textarea):focus-visible {
     outline: 2px solid var(--accent); outline-offset: 2px;
   }
@@ -326,6 +335,9 @@
     <p class="made-note">Made by the Borehamwood Team</p>
   </div>
   <div class="spacer"></div>
+  <!-- version: bump the MINOR on each refactor/tweak of this file, the
+       MAJOR on feature milestones — and update the README numbering note -->
+  <span class="version" title="Page version — bump the minor on each refactor, the major on feature milestones">v6.0</span>
   <button class="btn-print" id="printBtn" type="button">
     <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
       <path d="M4 6V2.5h8V6M4 11H2.5V6h11V11H12"/>

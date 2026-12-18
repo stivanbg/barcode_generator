@@ -48,6 +48,12 @@ Made by the Borehamwood Team. 🇬🇧
 4. 🖨️ Hit **Print sheet**; in the print dialog choose:
    margins **None** · scale **100%** · headers/footers **off**
 
+## 🔢 Versioning
+
+The page shows its version as a chip in the top-right corner (currently
+**v6.0**). Bump the **minor** number on each refactor or tweak of
+`barcode-labels.html`, and the **major** number on feature milestones.
+
 ## 📁 Repo layout
 
 ```
